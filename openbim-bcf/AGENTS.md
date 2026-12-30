@@ -9,6 +9,7 @@ Follow `../AGENTS.md`. This file covers only what is specific to the crate.
 | `xml` | the minimal pull-based XML tree; no BCF semantics |
 | `version` | `BcfVersion` and reconciliation into `Detected` |
 | `markup` | the topic/comment/viewpoint model and shape-based detection |
+| `scene` | the view a `.bcfv` describes: camera, visibility, colouring, clipping planes, in the types of `write` |
 | `archive` | ZIP access, `Limits`, entry classification, `BcfArchive` |
 | `diagnostic` | `Tolerance` variants and their `Display` |
 | `error` | `BcfError` — failures that yield *nothing* |

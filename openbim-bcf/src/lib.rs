@@ -70,9 +70,10 @@
 //!
 //! Reading, implemented: archive scanning, version detection, tolerant markup
 //! reading (topics, comments, viewpoint references, header files, labels), and
-//! each viewpoint's component selection. Not implemented: viewpoint camera,
-//! visibility, colouring, and clipping geometry, snapshots as decoded images,
-//! and project extensions.
+//! each viewpoint's component selection, camera and clipping planes, and for
+//! 2.1 and 3.0 its visibility and colouring ([`BcfArchive::scene`]); a
+//! snapshot's bytes on request ([`read_entry`]). Not implemented: viewpoint
+//! lines and bitmaps, snapshots as decoded images, and project extensions.
 //!
 //! Writing, implemented for 2.1 and 3.0: topics, comments, viewpoints with a
 //! component selection and camera, and 3.0 `extensions.xml`; validated against
@@ -93,6 +94,7 @@ pub mod diagnostic;
 mod error;
 mod markup;
 mod read;
+mod scene;
 mod version;
 pub mod write;
 mod xml;
@@ -102,6 +104,8 @@ pub use diagnostic::{Diagnostic, Tolerance};
 pub use error::BcfError;
 pub use markup::{Comment, Component, HeaderFile, Markup, Topic, ViewPointRef, Visualization};
 pub use read::{
-    read_path, read_path_with, read_reader, read_reader_with, read_slice, read_slice_with,
+    read_entry, read_entry_with, read_path, read_path_with, read_reader, read_reader_with,
+    read_slice, read_slice_with,
 };
+pub use scene::Scene;
 pub use version::BcfVersion;

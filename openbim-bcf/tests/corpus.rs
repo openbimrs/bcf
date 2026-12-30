@@ -232,26 +232,36 @@ fn official_viewpoints_are_all_read() {
         eprintln!("skipped: BCF_OFFICIAL_CORPUS unset or not a directory");
         return;
     };
-    let (mut viewpoints, mut selected) = (0usize, 0usize);
+    let (mut viewpoints, mut selected, mut cameras) = (0usize, 0usize, 0usize);
     let mut unread = Vec::new();
     for path in archives_under(&root) {
         let Ok(archive) = openbim_bcf::read_path(&path) else {
             continue;
         };
         for d in archive.diagnostics() {
-            if matches!(d.tolerance, Tolerance::UnreadableViewpoint { .. }) {
+            if matches!(
+                d.tolerance,
+                Tolerance::UnreadableViewpoint { .. } | Tolerance::UnreadableViewpointPart { .. }
+            ) {
                 unread.push(format!("{}: {d}", path.display()));
             }
         }
-        for vp in archive.topics().flat_map(|t| &t.viewpoints) {
+        for (topic, vp) in archive
+            .topics()
+            .flat_map(|t| t.viewpoints.iter().map(move |v| (t, v)))
+        {
             viewpoints += 1;
+            let scene = archive.scene(topic, vp);
+            cameras += usize::from(scene.is_some_and(|s| s.camera.is_some()));
             match &vp.visualization {
                 Some(v) => selected += v.selection.len(),
                 None => unread.push(format!("{}: {:?} not read", path.display(), vp.viewpoint)),
             }
         }
     }
-    println!("official: {viewpoints} viewpoints, {selected} selected components");
+    println!(
+        "official: {viewpoints} viewpoints, {cameras} cameras, {selected} selected components"
+    );
     assert!(
         viewpoints > 0,
         "corpus at {} has no viewpoints",
@@ -260,6 +270,10 @@ fn official_viewpoints_are_all_read() {
     assert!(
         selected > 0,
         "no selection read anywhere in the official corpus"
+    );
+    assert!(
+        cameras > 0,
+        "no camera read anywhere in the official corpus"
     );
     assert!(
         unread.is_empty(),

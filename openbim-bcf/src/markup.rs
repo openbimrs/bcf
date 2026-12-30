@@ -40,8 +40,8 @@ pub struct HeaderFile {
 /// snapshot.
 ///
 /// The markup side of the reference, plus the component selection of the
-/// `.bcfv` document it names. Camera, visibility, and colouring geometry are
-/// not read; see the crate-level status section.
+/// `.bcfv` document it names. The camera and the rest of the view are in
+/// [`BcfArchive::scene`][crate::BcfArchive::scene].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ViewPointRef {
     /// The viewpoint's GUID.
@@ -453,7 +453,7 @@ pub(crate) fn interpret_visualization(root: &Node) -> Result<Visualization, Stri
     })
 }
 
-fn read_component(node: &Node) -> Component {
+pub(crate) fn read_component(node: &Node) -> Component {
     Component {
         ifc_guid: owned(
             node.attr("IfcGuid")
@@ -487,7 +487,7 @@ fn read_comment(entry: &str, node: &Node, diagnostics: &mut Vec<Diagnostic>) -> 
 
 /// `xs:boolean` accepts `true`/`false`/`1`/`0`. Writers in the field also emit
 /// `True`/`False`, so matching is case-insensitive.
-fn parse_bool(raw: &str) -> Option<bool> {
+pub(crate) fn parse_bool(raw: &str) -> Option<bool> {
     match raw.trim().to_ascii_lowercase().as_str() {
         "true" | "1" => Some(true),
         "false" | "0" => Some(false),
