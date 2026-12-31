@@ -62,6 +62,14 @@ pub enum Tolerance {
         /// What went wrong, as text.
         detail: String,
     },
+    /// A part of a `.bcfv` document is there but not whole, such as a camera
+    /// without a direction. It is left out of the [`Scene`][crate::Scene].
+    UnreadableViewpointPart {
+        /// The archive entry of the `.bcfv` document.
+        target: String,
+        /// The element that could not be read.
+        element: &'static str,
+    },
     /// An archive entry uses Windows path separators.
     ///
     /// Tolerated because some writers emit them and every reader in the field
@@ -140,6 +148,9 @@ impl fmt::Display for Tolerance {
             }
             Tolerance::UnreadableViewpoint { target, detail } => {
                 write!(f, "viewpoint {target:?} could not be read: {detail}")
+            }
+            Tolerance::UnreadableViewpointPart { target, element } => {
+                write!(f, "<{element}> of viewpoint {target:?} is not whole")
             }
             Tolerance::BackslashSeparator { name } => {
                 write!(f, "entry {name:?} uses backslash separators")

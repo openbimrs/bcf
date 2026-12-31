@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `BcfArchive::scene`: a viewpoint's camera, visibility, colouring and clipping
+  planes as a `Scene`, in the writer's types. Visibility and colouring of BCF
+  2.0 are not read. A part that is not whole is left out and reported as
+  `Tolerance::UnreadableViewpointPart`.
+- `read_entry` and `BcfArchive::entry`: the bytes of a file the markup names,
+  such as a snapshot, on request.
+
 ## [0.7.2] - 2026-10-28
 
 ### Changed

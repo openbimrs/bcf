@@ -153,10 +153,12 @@ trusting:
 | Markup: topics, comments, viewpoint refs, header files, labels | implemented |
 | Tolerance diagnostics | implemented |
 | Reading viewpoint (`.bcfv`) component selection | implemented; all 65 official viewpoints read |
-| Reading viewpoint camera, visibility, colouring, clipping | **not implemented** |
+| Reading viewpoint camera and clipping planes, and visibility and colouring of 2.1 and 3.0 | implemented; all 65 official cameras read, round-tripped |
+| Reading a snapshot's bytes | implemented on request (`read_entry`), round-tripped |
+| Reading viewpoint lines and bitmaps, visibility and colouring of 2.0 | **not implemented** |
 | Reading project extensions (`.bcfp`, `extensions.xml`/`.xsd`) | **not implemented** |
 | Writing 2.1 and 3.0: topics, comments, component selections, cameras, 3.0 `extensions.xml` | implemented; XSD-validated, round-tripped, golden-pinned |
-| Writing viewpoint visibility exceptions, colouring, clipping planes | implemented; XSD-validated, golden-pinned; not read back |
+| Writing viewpoint visibility exceptions, colouring, clipping planes | implemented; XSD-validated, round-tripped, golden-pinned |
 | Writing topic assignee and due date | implemented; XSD-validated, round-tripped, golden-pinned |
 | Writing PNG snapshots | implemented; markup XSD-validated, bytes round-tripped verbatim, golden-pinned |
 | Writing header files, JPEG snapshots, lines, bitmaps, document references, `project.bcfp` | **not implemented** |

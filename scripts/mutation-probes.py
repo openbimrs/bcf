@@ -192,8 +192,8 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     (
         "reader drops the viewpoint selection it parsed",
         "openbim-bcf/src/archive.rs",
-        "                Ok(v) => vp.visualization = Some(v),",
-        "                Ok(_) => {}",
+        "                    vp.visualization = Some(v);",
+        "                    let _ = v;",
     ),
     (
         "writer accepts a colour outside the version's pattern",

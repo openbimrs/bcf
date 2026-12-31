@@ -2,7 +2,8 @@
 
 use crate::diagnostic::{Diagnostic, Tolerance};
 use crate::error::BcfError;
-use crate::markup::{self, Markup};
+use crate::markup::{self, Markup, ViewPointRef};
+use crate::scene::{self, Scene};
 use crate::version::BcfVersion;
 use crate::xml;
 use openbim_core::Detected;
@@ -42,6 +43,8 @@ pub struct BcfArchive {
     markups: Vec<Markup>,
     entries: Vec<String>,
     diagnostics: Vec<Diagnostic>,
+    /// By the entry of the `.bcfv` document.
+    scenes: HashMap<String, Scene>,
 }
 
 impl BcfArchive {
@@ -75,6 +78,26 @@ impl BcfArchive {
         &self.diagnostics
     }
 
+    /// The camera, visibility, colouring and clipping planes of a viewpoint of
+    /// `topic`. `None` when its `.bcfv` document is missing or unreadable.
+    #[must_use]
+    pub fn scene(&self, topic: &Markup, viewpoint: &ViewPointRef) -> Option<&Scene> {
+        let entry = self.entry(topic, viewpoint.viewpoint.as_deref()?)?;
+        self.scenes.get(entry)
+    }
+
+    /// The archive entry a reference in `topic`'s markup names, such as a
+    /// viewpoint's snapshot, for [`read_entry`][crate::read_entry]. `None`
+    /// when the archive has no such entry.
+    #[must_use]
+    pub fn entry(&self, topic: &Markup, target: &str) -> Option<&str> {
+        let relative = joined(&topic.entry, target);
+        let named = |name: &str| self.entries.iter().find(|e| *e == name);
+        named(&relative)
+            .or_else(|| named(target))
+            .map(String::as_str)
+    }
+
     pub(crate) fn from_zip<R: Read + Seek>(
         mut zip: zip::ZipArchive<R>,
         limits: Limits,
@@ -97,7 +120,7 @@ impl BcfArchive {
         }
 
         diagnostics.extend(dangling_references(&markups, &scan.entries));
-        read_visualizations(
+        let scenes = read_visualizations(
             &mut zip,
             &scan.entries,
             limits,
@@ -110,6 +133,7 @@ impl BcfArchive {
             markups,
             entries: scan.entries,
             diagnostics,
+            scenes,
         })
     }
 }
@@ -311,8 +335,9 @@ fn read_visualizations<R: Read + Seek>(
     limits: Limits,
     markups: &mut [Markup],
     diagnostics: &mut Vec<Diagnostic>,
-) {
+) -> HashMap<String, Scene> {
     let known = entry_index(entries);
+    let mut scenes = HashMap::new();
     for m in markups.iter_mut() {
         for vp in &mut m.viewpoints {
             let Some(target) = vp.viewpoint.as_deref() else {
@@ -324,9 +349,15 @@ fn read_visualizations<R: Read + Seek>(
             let parsed = read_entry(zip, index, limits)
                 .map_err(|e| e.to_string())
                 .and_then(|bytes| xml::parse(&bytes))
-                .and_then(|tree| markup::interpret_visualization(&tree));
+                .and_then(|tree| Ok((markup::interpret_visualization(&tree)?, tree)));
             match parsed {
-                Ok(v) => vp.visualization = Some(v),
+                Ok((v, tree)) => {
+                    vp.visualization = Some(v);
+                    let scene = scene::interpret(&tree, name, |tolerance| {
+                        diagnostics.push(Diagnostic::in_entry(m.entry.clone(), tolerance));
+                    });
+                    scenes.insert(name.to_owned(), scene);
+                }
                 Err(detail) => diagnostics.push(Diagnostic::in_entry(
                     m.entry.clone(),
                     Tolerance::UnreadableViewpoint {
@@ -337,6 +368,7 @@ fn read_visualizations<R: Read + Seek>(
             }
         }
     }
+    scenes
 }
 
 /// Entry name to ZIP index. `entries` is in central-directory order, so the
@@ -371,7 +403,7 @@ fn resolve<'a>(
         .map(|(name, index)| (*index, *name))
 }
 
-fn read_entry<R: Read + Seek>(
+pub(crate) fn read_entry<R: Read + Seek>(
     zip: &mut zip::ZipArchive<R>,
     index: usize,
     limits: Limits,
